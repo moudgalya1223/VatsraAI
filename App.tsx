@@ -11,75 +11,128 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { CustomerScanScreen } from './src/customer/screens/CustomerScanScreen';
 import { MerchantScanScreen } from './src/merchant/screens/MerchantScanScreen';
+import { ProfileScreen } from './src/shared/profile/ProfileScreen';
+import { ThemeProvider, useTheme } from './src/shared/theme/ThemeContext';
 
 type ProfileRole = 'customer' | 'merchant';
+type ActiveTab = 'scan' | 'profile';
 
-export default function App() {
+function MainApp() {
   const [role, setRole] = useState<ProfileRole>('customer');
+  const [tab, setTab] = useState<ActiveTab>('scan');
+  const [resetKey, setResetKey] = useState(0);
+  const { isDark, colors } = useTheme();
+
+  const handleResetAll = () => {
+    setTab('scan');
+    setResetKey((k) => k + 1);
+  };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar style="light" />
-      <View style={styles.header}>
-        <View style={styles.brandRow}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: colors.surface, borderBottomColor: colors.border },
+        ]}
+      >
+        <TouchableOpacity
+          style={styles.brandRow}
+          onPress={handleResetAll}
+          activeOpacity={0.75}
+        >
           <View style={styles.logoBadge}>
             <Text style={styles.logoIcon}>👕</Text>
           </View>
           <View>
-            <Text style={styles.brand}>VastraAI</Text>
-            <Text style={styles.subtitle}>In-Store Visual Search & Try-On</Text>
+            <Text style={[styles.brand, { color: colors.text }]}>VastraAI</Text>
+            <Text style={[styles.subtitle, { color: colors.subtext }]}>
+              {role === 'customer' ? 'Customer Mode' : 'Merchant Mode'}
+            </Text>
           </View>
-        </View>
-
-        <View style={styles.pillContainer}>
-          <TouchableOpacity
-            style={[styles.pill, role === 'customer' && styles.activePill]}
-            onPress={() => setRole('customer')}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.pillText, role === 'customer' && styles.activePillText]}>
-              Customer
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.pill, role === 'merchant' && styles.activePill]}
-            onPress={() => setRole('merchant')}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.pillText, role === 'merchant' && styles.activePillText]}>
-              Merchant
-            </Text>
-          </TouchableOpacity>
-        </View>
+        </TouchableOpacity>
       </View>
 
-      {role === 'customer' ? <CustomerScanScreen /> : <MerchantScanScreen />}
+      <View style={styles.content}>
+        {tab === 'profile' ? (
+          <ProfileScreen role={role} onChangeRole={setRole} />
+        ) : role === 'customer' ? (
+          <CustomerScanScreen key={`customer-${resetKey}`} />
+        ) : (
+          <MerchantScanScreen key={`merchant-${resetKey}`} />
+        )}
+      </View>
+
+      <View
+        style={[
+          styles.tabBar,
+          { backgroundColor: colors.surface, borderTopColor: colors.border },
+        ]}
+      >
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setTab('scan')}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.tabIcon}>📸</Text>
+          <Text
+            style={[
+              styles.tabLabel,
+              { color: tab === 'scan' ? colors.accent : colors.subtext },
+            ]}
+          >
+            Scan
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => setTab('profile')}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.tabIcon}>👤</Text>
+          <Text
+            style={[
+              styles.tabLabel,
+              { color: tab === 'profile' ? colors.accent : colors.subtext },
+            ]}
+          >
+            Profile
+          </Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <MainApp />
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#070B14',
     paddingTop: Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 24) + 8 : 0,
   },
   header: {
     paddingHorizontal: 20,
-    paddingBottom: 14,
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(148, 163, 184, 0.16)',
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 12,
   },
   logoBadge: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     borderRadius: 12,
     backgroundColor: 'rgba(56, 189, 248, 0.16)',
     borderWidth: 1,
@@ -87,39 +140,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoIcon: { fontSize: 20 },
-  brand: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#F8FAFC',
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 12,
-    color: '#94A3B8',
-  },
-  pillContainer: {
+  logoIcon: { fontSize: 19 },
+  brand: { fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
+  subtitle: { fontSize: 12 },
+  content: { flex: 1 },
+  tabBar: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(30, 41, 59, 0.9)',
-    borderRadius: 12,
-    padding: 4,
-    gap: 4,
-  },
-  pill: {
-    flex: 1,
+    borderTopWidth: 1,
     paddingVertical: 10,
-    borderRadius: 9,
+    paddingBottom: Platform.OS === 'android' ? 14 : 20,
+  },
+  tabItem: {
+    flex: 1,
     alignItems: 'center',
+    gap: 3,
   },
-  activePill: {
-    backgroundColor: '#38BDF8',
-  },
-  pillText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#94A3B8',
-  },
-  activePillText: {
-    color: '#070B14',
-  },
+  tabIcon: { fontSize: 20 },
+  tabLabel: { fontSize: 12, fontWeight: '700' },
 });
