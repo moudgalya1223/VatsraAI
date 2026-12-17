@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Fashion Store",
+    "slug": "fashion-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.fashionstore.mobile"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-status-bar"
+    ]
+  }
+}
